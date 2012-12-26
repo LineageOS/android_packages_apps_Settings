@@ -261,7 +261,7 @@ public class BuildNumberPreferenceController extends BasePreferenceController im
                 }
                 mDevHitToast = Toast.makeText(mContext,
                         StringUtil.getIcuPluralsString(mContext, mDevHitCountdown,
-                                R.string.show_dev_countdown),
+                                R.string.show_dev_countdown_cm),
                         Toast.LENGTH_SHORT);
                 mDevHitToast.show();
             }
@@ -276,7 +276,7 @@ public class BuildNumberPreferenceController extends BasePreferenceController im
             if (mDevHitToast != null) {
                 mDevHitToast.cancel();
             }
-            mDevHitToast = Toast.makeText(mContext, R.string.show_dev_already,
+            mDevHitToast = Toast.makeText(mContext, R.string.show_dev_already_cm,
                     Toast.LENGTH_LONG);
             mDevHitToast.show();
             mMetricsFeatureProvider.action(
@@ -374,7 +374,7 @@ public class BuildNumberPreferenceController extends BasePreferenceController im
         if (mDevHitToast != null) {
             mDevHitToast.cancel();
         }
-        mDevHitToast = Toast.makeText(mContext, R.string.show_dev_on,
+        mDevHitToast = Toast.makeText(mContext, R.string.show_dev_on_cm,
                 Toast.LENGTH_LONG);
         mDevHitToast.show();
 
