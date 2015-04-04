@@ -103,6 +103,8 @@ import com.android.settings.safetycenter.LockScreenSafetySource;
 import com.android.settings.search.SearchFeatureProvider;
 import com.android.settings.security.screenlock.AutoPinConfirmPreferenceController;
 import com.android.settings.security.screenlock.LockAfterTimeoutPreferenceController;
+import com.android.settings.security.screenlock.PatternDotsVisiblePreferenceController;
+import com.android.settings.security.screenlock.PatternErrorVisiblePreferenceController;
 import com.android.settings.security.screenlock.PatternVisiblePreferenceController;
 import com.android.settings.security.screenlock.PinPrivacyPreferenceController;
 import com.android.settings.security.screenlock.PinScramblePreferenceController;
@@ -214,6 +216,10 @@ public class ChooseLockGeneric extends SettingsActivity {
 
         @Nullable
         private PatternVisiblePreferenceController mPatternVisiblePreferenceController;
+        @Nullable
+        private PatternErrorVisiblePreferenceController mPatternErrorVisiblePreferenceController;
+        @Nullable
+        private PatternDotsVisiblePreferenceController mPatternDotsVisiblePreferenceController;
         @Nullable
         private PinPrivacyPreferenceController mPinPrivacyPreferenceController;
         @Nullable
@@ -812,6 +818,10 @@ public class ChooseLockGeneric extends SettingsActivity {
         private void buildUnlockSettingsPreferenceControllers() {
             mPatternVisiblePreferenceController = new PatternVisiblePreferenceController(
                     getContext(), mUserId, mLockPatternUtils);
+            mPatternErrorVisiblePreferenceController = new PatternErrorVisiblePreferenceController(
+                    getContext(), mUserId, mLockPatternUtils);
+            mPatternDotsVisiblePreferenceController = new PatternDotsVisiblePreferenceController(
+                    getContext(), mUserId, mLockPatternUtils);
             mPinPrivacyPreferenceController = new PinPrivacyPreferenceController(
                     getContext(), mUserId, mLockPatternUtils);
             mPinScramblePreferenceController = new PinScramblePreferenceController(
@@ -825,6 +835,8 @@ public class ChooseLockGeneric extends SettingsActivity {
                     getContext(), mUserId, mLockPatternUtils, this);
 
             mUnlockSettingsControllers.add(mPatternVisiblePreferenceController);
+            mUnlockSettingsControllers.add(mPatternErrorVisiblePreferenceController);
+            mUnlockSettingsControllers.add(mPatternDotsVisiblePreferenceController);
             mUnlockSettingsControllers.add(mPinPrivacyPreferenceController);
             mUnlockSettingsControllers.add(mPinScramblePreferenceController);
             mUnlockSettingsControllers.add(mPowerButtonInstantLockPreferenceController);
@@ -1253,6 +1265,19 @@ public class ChooseLockGeneric extends SettingsActivity {
                     addOnboardingAction(((TwoStatePreference) preference).isChecked()
                             ? OnboardingAction.ACTION_MAKE_PATTERN_VISIBLE_ON_VALUE
                             : OnboardingAction.ACTION_MAKE_PATTERN_VISIBLE_OFF_VALUE);
+                    return;
+                } else if (mPatternErrorVisiblePreferenceController != null
+                        && key.equals(
+                                mPatternErrorVisiblePreferenceController.getPreferenceKey())) {
+                    addOnboardingAction(((TwoStatePreference) preference).isChecked()
+                            ? OnboardingAction.ACTION_MAKE_PATTERN_ERROR_VISIBLE_ON_VALUE
+                            : OnboardingAction.ACTION_MAKE_PATTERN_ERROR_VISIBLE_OFF_VALUE);
+                    return;
+                } else if (mPatternDotsVisiblePreferenceController != null
+                        && key.equals(mPatternDotsVisiblePreferenceController.getPreferenceKey())) {
+                    addOnboardingAction(((TwoStatePreference) preference).isChecked()
+                            ? OnboardingAction.ACTION_MAKE_PATTERN_DOTS_VISIBLE_ON_VALUE
+                            : OnboardingAction.ACTION_MAKE_PATTERN_DOTS_VISIBLE_OFF_VALUE);
                     return;
                 } else if (mAutoPinConfirmPreferenceController != null
                         && key.equals(mAutoPinConfirmPreferenceController.getPreferenceKey())) {
