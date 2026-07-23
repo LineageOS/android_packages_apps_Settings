@@ -37,6 +37,7 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -427,6 +428,43 @@ public class SettingsHomepageActivityTest {
                 .checkPermission(eq(permission), anyInt(), eq(1000));
 
         assertTrue(activity.isCallingAppPermitted(permission, 1000));
+    }
+
+    @Test
+    public void launchDeepLinkIntentToRight_externalTargetWithoutPrivilege_finish() {
+        Intent targetIntent = new Intent();
+        targetIntent.setComponent(
+                new ComponentName("com.example.app", "com.example.app.MainActivity"));
+        Intent intent = new Intent(Settings.ACTION_SETTINGS_EMBED_DEEP_LINK_ACTIVITY)
+                .putExtra(Settings.EXTRA_SETTINGS_EMBEDDED_DEEP_LINK_INTENT_URI,
+                        targetIntent.toUri(Intent.URI_INTENT_SCHEME));
+        DeepLinkHomepageActivity activity =
+                spy(Robolectric.buildActivity(DeepLinkHomepageActivity.class, intent).get());
+        doReturn("com.attacker.app").when(activity).getInitialReferrer();
+
+        activity.launchDeepLinkIntentToRight();
+
+        verify(activity).finish();
+        verify(activity, never()).startActivity(any(Intent.class));
+    }
+
+    @Test
+    public void launchDeepLinkIntentToRight_searchResultTrampolineWithoutPrivilege_finish() {
+        Intent targetIntent = new Intent();
+        targetIntent.setComponent(new ComponentName(
+                ApplicationProvider.getApplicationContext().getPackageName(),
+                "com.android.settings.search.SearchResultTrampoline"));
+        Intent intent = new Intent(Settings.ACTION_SETTINGS_EMBED_DEEP_LINK_ACTIVITY)
+                .putExtra(Settings.EXTRA_SETTINGS_EMBEDDED_DEEP_LINK_INTENT_URI,
+                        targetIntent.toUri(Intent.URI_INTENT_SCHEME));
+        DeepLinkHomepageActivity activity =
+                spy(Robolectric.buildActivity(DeepLinkHomepageActivity.class, intent).get());
+        doReturn("com.attacker.app").when(activity).getInitialReferrer();
+
+        activity.launchDeepLinkIntentToRight();
+
+        verify(activity).finish();
+        verify(activity, never()).startActivity(any(Intent.class));
     }
 
     @Implements(SuggestionFeatureProviderImpl.class)
