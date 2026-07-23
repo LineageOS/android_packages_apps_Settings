@@ -76,6 +76,7 @@ import com.android.settings.flags.Flags;
 import com.android.settings.homepage.contextualcards.ContextualCardsFragment;
 import com.android.settings.overlay.FeatureFactory;
 import com.android.settings.safetycenter.SafetyCenterManagerWrapper;
+import com.android.settings.search.SearchResultTrampoline;
 import com.android.settingslib.Utils;
 import com.android.settingslib.core.lifecycle.HideNonSystemOverlayMixin;
 import com.android.settingslib.widget.SettingsThemeHelper;
@@ -493,7 +494,8 @@ public class SettingsHomepageActivity extends FragmentActivity implements
                 ACTION_SETTINGS_EMBED_DEEP_LINK_ACTIVITY);
     }
 
-    private void launchDeepLinkIntentToRight() {
+    @VisibleForTesting
+    void launchDeepLinkIntentToRight() {
         if (!(this instanceof DeepLinkHomepageActivity
                 || this instanceof DeepLinkHomepageActivityInternal)) {
             Log.e(TAG, "Not a deep link component");
@@ -560,6 +562,16 @@ public class SettingsHomepageActivity extends FragmentActivity implements
         }
 
         if (!hasPrivilegedAccess(caller, callerUid, targetActivityInfo.packageName)) {
+            if (!TextUtils.equals(targetActivityInfo.packageName, getPackageName())
+                    || TextUtils.equals(targetActivityInfo.name,
+                            SearchResultTrampoline.class.getName())
+                    || TextUtils.equals(targetActivityInfo.targetActivity,
+                            SearchResultTrampoline.class.getName())) {
+                Log.e(TAG, "Not allowed to launch external activity");
+                finish();
+                return;
+            }
+
             if (!targetActivityInfo.exported) {
                 Log.e(TAG, "Target Activity is not exported");
                 finish();
