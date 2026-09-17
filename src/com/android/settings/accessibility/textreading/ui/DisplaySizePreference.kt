@@ -18,6 +18,8 @@ package com.android.settings.accessibility.textreading.ui
 
 import android.Manifest
 import android.content.Context
+import android.view.Display
+import android.view.DisplayInfo
 import androidx.preference.Preference
 import com.android.settings.R
 import com.android.settings.accessibility.Flags
@@ -28,6 +30,7 @@ import com.android.settings.accessibility.shared.utils.shouldShowFocusRingsInSuw
 import com.android.settings.accessibility.textreading.data.DisplaySizeDataStore
 import com.android.settingslib.datastore.KeyValueStore
 import com.android.settingslib.datastore.Permissions
+import com.android.settingslib.display.DisplayDensityUtils
 import com.android.settingslib.metadata.IntRangeValuePreference
 import com.android.settingslib.metadata.MUSTPASS_SET
 import com.android.settingslib.metadata.PreferenceAvailabilityProvider
@@ -48,7 +51,18 @@ internal class DisplaySizePreference(
     @EntryPoint private val entryPoint: Int,
     val isUiOnly: Boolean,
     private val displaySizeDataStore: DisplaySizeDataStore =
-        DisplaySizeDataStore(context = context, entryPoint = entryPoint),
+        if (context.resources.getBoolean(R.bool.config_independent_display_dpi_setting)) {
+            DisplaySizeDataStore(
+                context = context,
+                displayDensityUtils =
+                    DisplayDensityUtils(context) { info: DisplayInfo ->
+                        info.displayId == Display.DEFAULT_DISPLAY
+                    },
+                entryPoint = entryPoint,
+            )
+        } else {
+            DisplaySizeDataStore(context = context, entryPoint = entryPoint)
+        },
 ) :
     IntRangeValuePreference,
     SliderPreferenceBinding,
@@ -180,6 +194,10 @@ internal class DisplaySizePreference(
         // [View#onSaveInstanceState] is called.
         context.findPreference<SliderPreference>(KEY)?.let { slider ->
             val currentValue = delegate.sizePreview.value.currentIndex
+            if (context.resources.getBoolean(R.bool.config_independent_display_dpi_setting)) {
+                slider.min = getMinValue(context)
+                slider.max = getMaxValue(context)
+            }
             slider.value = currentValue
             if (Flags.enableDisplaySizeSliderStateDescription()) {
                 slider.setSliderStateDescription(
