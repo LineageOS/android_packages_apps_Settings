@@ -96,6 +96,12 @@
     </PreferenceCategory>
 
     <com.android.settingslib.widget.UntitledPreferenceCategory>
+      <!-- Lineage Accessories -->
+      <lineageos.preference.LineagePartsPreference
+          android:key="accessories"
+          settings:allowDividerAbove="true"
+          settings:requiresService="lineageaccessories" />
+
       <Preference
           android:fragment="com.android.settings.connecteddevice.AdvancedConnectedDeviceDashboardFragment"
           android:key="connection_preferences"
