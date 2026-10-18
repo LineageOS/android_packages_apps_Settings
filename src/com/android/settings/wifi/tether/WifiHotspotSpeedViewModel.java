@@ -92,7 +92,7 @@ public class WifiHotspotSpeedViewModel extends AndroidViewModel {
                 && available;
         log("on6gAvailableChanged(), showDualBand:" + showDualBand);
         mSpeedInfo2g6g.mIsVisible = showDualBand;
-        mSpeedInfo6g.mIsVisible = !showDualBand;
+        mSpeedInfo6g.mIsVisible = !showDualBand && mWifiHotspotRepository.is6GHzBandSupported();
         updateSpeedInfoMapData();
     }
 
