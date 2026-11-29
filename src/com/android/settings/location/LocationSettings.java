@@ -124,6 +124,7 @@ public class LocationSettings extends DashboardFragment implements
         use(LocationSettingsFooterPreferenceController.class).init(this);
         use(LocationForPrivateProfilePreferenceController.class).init(this);
         use(AgpsPreferenceController.class).init(this);
+        use(XtraPreferenceController.class).init(this);
     }
 
     @Override
