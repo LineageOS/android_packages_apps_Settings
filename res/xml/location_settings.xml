@@ -50,6 +50,12 @@
         android:summary="@string/assisted_gps_summary"
         settings:controller="com.android.settings.location.AgpsPreferenceController"/>
 
+    <SwitchPreferenceCompat
+        android:key="xtra"
+        android:title="@string/xtra"
+        android:summary="@string/xtra_summary"
+        settings:controller="com.android.settings.location.XtraPreferenceController"/>
+
     <com.android.settingslib.widget.UntitledPreferenceCategory
         android:key="location_advanced_settings">
 
