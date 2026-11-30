@@ -63,6 +63,8 @@ import com.android.settings.network.SubscriptionUtil;
 import com.android.settings.network.telephony.MobileNetworkUtils;
 import com.android.settingslib.utils.StringUtil;
 
+import lineageos.providers.LineageSettings;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -94,6 +96,7 @@ public class IccLockSettings extends SettingsPreferenceFragment
     // Keys in xml file
     private static final String PIN_DIALOG = "sim_pin";
     private static final String PIN_TOGGLE = "sim_toggle";
+    private static final String PIN_SCRAMBLE = "sim_scramble_pin_layout";
     // Keys in icicle
     private static final String DIALOG_SUB_ID = "dialogSubId";
     private static final String DIALOG_STATE = "dialogState";
@@ -127,6 +130,7 @@ public class IccLockSettings extends SettingsPreferenceFragment
 
     private EditPinPreference mPinDialog;
     private TwoStatePreference mPinToggle;
+    private TwoStatePreference mPinScramble;
 
     private Resources mRes;
 
@@ -199,6 +203,9 @@ public class IccLockSettings extends SettingsPreferenceFragment
 
         mPinDialog = (EditPinPreference) findPreference(PIN_DIALOG);
         mPinToggle = (TwoStatePreference) findPreference(PIN_TOGGLE);
+        mPinScramble = (TwoStatePreference) findPreference(PIN_SCRAMBLE);
+        mPinScramble.setChecked(LineageSettings.System.getInt(getContext().getContentResolver(),
+                LineageSettings.System.SIM_PIN_SCRAMBLE_LAYOUT, 0) == 1);
         if (savedInstanceState != null) {
             if (savedInstanceState.containsKey(DIALOG_STATE)
                     && restoreDialogStates(savedInstanceState)) {
@@ -546,6 +553,10 @@ public class IccLockSettings extends SettingsPreferenceFragment
         } else if (preference == mPinDialog) {
             mDialogState = ICC_OLD_MODE;
             return false;
+        } else if (preference == mPinScramble) {
+            LineageSettings.System.putInt(getContext().getContentResolver(),
+                    LineageSettings.System.SIM_PIN_SCRAMBLE_LAYOUT,
+                    mPinScramble.isChecked() ? 1 : 0);
         }
         return true;
     }

@@ -34,4 +34,11 @@
             android:negativeButtonText="@string/sim_enter_cancel"
             android:persistent="false"/>
 
+    <!-- Lineage additions -->
+    <SwitchPreferenceCompat
+            android:key="sim_scramble_pin_layout"
+            android:title="@string/unlock_scramble_pin_layout_title"
+            android:summary="@string/sim_scramble_pin_layout_summary"
+            android:persistent="false"/>
+
 </PreferenceScreen>

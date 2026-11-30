@@ -62,6 +62,17 @@
             settings:controller="com.android.settings.security.ChangeSimPinPreferenceController"/>
     </PreferenceCategory>
 
+    <!-- Lineage additions -->
+    <PreferenceCategory
+        android:key="category_sim_scramble_pin_layout">
+
+        <SwitchPreferenceCompat
+            android:key="sim_scramble_pin_layout"
+            android:title="@string/unlock_scramble_pin_layout_title"
+            android:summary="@string/sim_scramble_pin_layout_summary"
+            settings:controller="com.android.settings.security.SimPinScramblePreferenceController"/>
+    </PreferenceCategory>
+
     <Preference
         android:key="esim_conversion_toggle"
         android:title="@string/convert_to_esim_title"
