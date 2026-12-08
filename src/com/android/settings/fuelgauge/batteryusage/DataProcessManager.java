@@ -469,6 +469,15 @@ public class DataProcessManager {
             @Override
             protected Void doInBackground(Void... voids) {
                 final long startTime = System.currentTimeMillis();
+                if (!mIsFromPeriodJob && !DataProcessor.shouldShowBatteryAttributionList(mContext)) {
+                    if (mCallbackFunction != null) {
+                        mCallbackFunction.onBatteryDiffDataMapLoaded(
+                                DataProcessor.getAppScreenTimeDiffDataMap(
+                                        mContext, mUserIdsSeries, mHourlyBatteryLevelsPerDay,
+                                        mAppUsagePeriodMap));
+                    }
+                    return null;
+                }
                 final Map<Long, BatteryDiffData> batteryDiffDataMap = new ArrayMap<>();
                 long batteryUsageDiffDataLatestEndTime = -1L;
                 for (BatteryUsageSlot batteryUsageSlot : mBatteryUsageSlotList) {

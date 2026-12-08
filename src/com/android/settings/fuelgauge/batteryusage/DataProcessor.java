@@ -535,6 +535,85 @@ public final class DataProcessor {
         return results;
     }
 
+    /** Builds app screen-time rows when the device has no usable power profile. */
+    static Map<Long, BatteryDiffData> getAppScreenTimeDiffDataMap(
+            Context context,
+            UserIdsSeries userIdsSeries,
+            List<BatteryLevelData.PeriodBatteryLevelData> hourlyBatteryLevelsPerDay,
+            @Nullable Map<Integer, Map<Integer, Map<Long, Map<String, List<AppUsagePeriod>>>>>
+                    appUsagePeriodMap) {
+        final Map<Long, BatteryDiffData> result = new ArrayMap<>();
+        if (appUsagePeriodMap == null) {
+            return result;
+        }
+        final BatteryUtils batteryUtils = BatteryUtils.getInstance(context);
+        for (int dayIndex = 0; dayIndex < hourlyBatteryLevelsPerDay.size(); dayIndex++) {
+            final BatteryLevelData.PeriodBatteryLevelData day =
+                    hourlyBatteryLevelsPerDay.get(dayIndex);
+            final Map<Integer, Map<Long, Map<String, List<AppUsagePeriod>>>> dayUsage =
+                    appUsagePeriodMap.get(dayIndex);
+            if (day == null || dayUsage == null) {
+                continue;
+            }
+            final List<Long> timestamps = day.getTimestamps();
+            for (int slot = 0; slot < timestamps.size() - 1; slot++) {
+                final Map<Long, Map<String, List<AppUsagePeriod>>> usage = dayUsage.get(slot);
+                if (usage == null || usage.isEmpty()) {
+                    continue;
+                }
+                final long start = timestamps.get(slot);
+                final long end = timestamps.get(slot + 1);
+                final long slotDuration = end - start;
+                final List<AppUsagePeriod> displayedPeriods = new ArrayList<>();
+                final List<BatteryDiffEntry> apps = new ArrayList<>();
+                usage.forEach((userId, packages) -> {
+                    if (userIdsSeries.isFromOtherUsers(userId) || packages == null) {
+                        return;
+                    }
+                    packages.forEach((packageName, periods) -> {
+                        final long screenTime = Math.min(slotDuration, getScreenOnTime(periods));
+                        if (screenTime <= 0) {
+                            return;
+                        }
+                        final int uid =
+                                batteryUtils.getPackageUidAsUser(packageName, userId.intValue());
+                        if (uid == BatteryUtils.UID_NULL) {
+                            return;
+                        }
+                        displayedPeriods.addAll(periods);
+                        apps.add(new BatteryDiffEntry(
+                                context,
+                                uid,
+                                userId,
+                                uid + "|" + packageName,
+                                /* isHidden= */ false,
+                                /* componentId= */ 0,
+                                packageName,
+                                /* legacyLabel= */ null,
+                                ConvertUtils.CONSUMER_TYPE_UID_BATTERY,
+                                /* foregroundUsageTimeInMs= */ screenTime,
+                                /* foregroundServiceUsageTimeInMs= */ 0L,
+                                /* backgroundUsageTimeInMs= */ 0L,
+                                screenTime,
+                                /* consumePower= */ 0,
+                                /* foregroundUsageConsumePower= */ 0,
+                                /* foregroundServiceUsageConsumePower= */ 0,
+                                /* backgroundUsageConsumePower= */ 0,
+                                /* cachedUsageConsumePower= */ 0));
+                    });
+                });
+                if (!apps.isEmpty()) {
+                    result.put(start, new BatteryDiffData(
+                            context, start, end, day.getLevels().get(slot),
+                            day.getLevels().get(slot + 1),
+                            Math.min(slotDuration, getScreenOnTime(displayedPeriods)), apps,
+                            new ArrayList<>(), Set.of(), Set.of(), /* isAccumulated= */ true));
+                }
+            }
+        }
+        return result;
+    }
+
     static Map<Long, BatteryDiffData> getBatteryDiffDataMap(
             Context context,
             final UserIdsSeries userIdsSeries,
@@ -1862,7 +1941,7 @@ public final class DataProcessor {
         }
     }
 
-    private static boolean shouldShowBatteryAttributionList(final Context context) {
+    static boolean shouldShowBatteryAttributionList(final Context context) {
         final PowerProfile powerProfile = new PowerProfile(context);
         // Cheap hack to try to figure out if the power_profile.xml was populated.
         final double averagePowerForOrdinal =

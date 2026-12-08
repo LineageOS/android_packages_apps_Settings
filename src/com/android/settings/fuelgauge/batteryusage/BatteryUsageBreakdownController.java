@@ -55,6 +55,7 @@ import com.android.settingslib.widget.SettingsSpinnerAdapter;
 import com.android.settingslib.widget.SettingsSpinnerPreference;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -86,6 +87,7 @@ public class BatteryUsageBreakdownController extends BasePreferenceController
     @VisibleForTesting final Map<String, Preference> mPreferenceCache = new ArrayMap<>();
 
     private String mSlotInformation;
+    private boolean mShowBatteryAttribution = true;
     private SettingsSpinnerPreference mSpinnerPreference;
     private SettingsSpinnerAdapter<CharSequence> mSpinnerAdapter;
 
@@ -227,6 +229,7 @@ public class BatteryUsageBreakdownController extends BasePreferenceController
     public void displayPreference(PreferenceScreen screen) {
         super.displayPreference(screen);
         mPrefContext = screen.getContext();
+        mShowBatteryAttribution = DataProcessor.shouldShowBatteryAttributionList(mPrefContext);
         mRootPreferenceGroup = screen.findPreference(ROOT_PREFERENCE_KEY);
         mSpinnerPreference = screen.findPreference(SPINNER_PREFERENCE_KEY);
         mBatteryAdvanceInfoPreferenceGroup =
@@ -341,7 +344,9 @@ public class BatteryUsageBreakdownController extends BasePreferenceController
                         .getPowerUsageFeatureProvider()
                         .isBatteryAdvanceInfoEnabled();
         int titleResId = R.string.battery_usage_screen_footer;
-        if (isAllBatteryUsageEmpty) {
+        if (!mShowBatteryAttribution) {
+            titleResId = R.string.battery_usage_screen_time_only_footer;
+        } else if (isAllBatteryUsageEmpty) {
             titleResId = R.string.battery_usage_screen_footer_empty;
         } else if (isBatteryAdvanceInfoEnabled) {
             titleResId = R.string.battery_usage_screen_advance_footer;
@@ -362,7 +367,7 @@ public class BatteryUsageBreakdownController extends BasePreferenceController
                     });
             return;
         }
-        mSpinnerPreference.setVisible(true);
+        mSpinnerPreference.setVisible(mShowBatteryAttribution);
         mHandler.post(
                 () -> {
                     removeAndCacheAllUnusedPreferences();
@@ -373,6 +378,13 @@ public class BatteryUsageBreakdownController extends BasePreferenceController
     private List<BatteryDiffEntry> getBatteryDiffEntries() {
         if (mBatteryDiffData == null) {
             return EMPTY_ENTRY_LIST;
+        }
+        if (!mShowBatteryAttribution) {
+            final List<BatteryDiffEntry> entries =
+                    new ArrayList<>(mBatteryDiffData.getAppDiffEntryList());
+            entries.sort(Comparator.comparingLong((BatteryDiffEntry entry) -> entry.mScreenOnTimeInMs)
+                    .reversed());
+            return entries;
         }
         return mSpinnerPosition == 0
                 ? mBatteryDiffData.getAppDiffEntryList()
@@ -457,7 +469,9 @@ public class BatteryUsageBreakdownController extends BasePreferenceController
 
     @VisibleForTesting
     void setPreferencePercentage(PowerGaugePreference preference, BatteryDiffEntry entry) {
-        if (entry.getPercentage() < BatteryDiffData.SMALL_PERCENTAGE_THRESHOLD) {
+        if (!mShowBatteryAttribution) {
+            preference.setPercentage("");
+        } else if (entry.getPercentage() < BatteryDiffData.SMALL_PERCENTAGE_THRESHOLD) {
             preference.setPercentage(mPercentLessThanThresholdText);
             preference.setPercentageContentDescription(mPercentLessThanThresholdContentDescription);
         } else {

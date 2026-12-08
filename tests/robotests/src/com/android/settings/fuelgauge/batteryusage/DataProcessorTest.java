@@ -29,6 +29,7 @@ import static org.mockito.Mockito.anyString;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.eq;
 import static org.mockito.Mockito.isA;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
@@ -40,6 +41,7 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.PackageManager;
 import android.content.pm.UserInfo;
 import android.os.BatteryConsumer;
 import android.os.BatteryManager;
@@ -49,6 +51,7 @@ import android.os.RemoteException;
 import android.os.UserManager;
 import android.util.ArrayMap;
 
+import com.android.settings.fuelgauge.BatteryUtils;
 import com.android.settings.fuelgauge.PowerUsageFeatureProvider;
 import com.android.settings.testutils.FakeFeatureFactory;
 
@@ -1638,6 +1641,53 @@ public final class DataProcessorTest {
                 DataProcessor.findNearestTimestamp(
                         Arrays.asList(10L, 20L, 30L, 40L), /* target= */ 50L);
         assertThat(results).isEqualTo(new long[] {40L, 0L});
+    }
+
+    @Test
+    public void getAppScreenTimeDiffDataMap_withoutPowerData_showsOnlyVisibleAppTimes()
+            throws PackageManager.NameNotFoundException {
+        final PackageManager packageManager = mock(PackageManager.class);
+        final String first = "test.app.first";
+        final String second = "test.app.second";
+        doReturn(packageManager).when(mContext).getPackageManager();
+        BatteryUtils.getInstance(mContext).reset();
+        when(packageManager.getPackageUidAsUser(first, PackageManager.GET_META_DATA, 0))
+                .thenReturn(10001);
+        when(packageManager.getPackageUidAsUser(second, PackageManager.GET_META_DATA, 0))
+                .thenReturn(10002);
+        when(mUserIdsSeries.isFromOtherUsers(10L)).thenReturn(true);
+        final AppUsagePeriod firstPeriod =
+                AppUsagePeriod.newBuilder().setStartTime(100).setEndTime(200).build();
+        final AppUsagePeriod overlap =
+                AppUsagePeriod.newBuilder().setStartTime(150).setEndTime(250).build();
+        final AppUsagePeriod secondPeriod =
+                AppUsagePeriod.newBuilder().setStartTime(175).setEndTime(300).build();
+        final BatteryLevelData.PeriodBatteryLevelData day =
+                new BatteryLevelData.PeriodBatteryLevelData(
+                        Map.of(0L, 100, 1000L, 99), List.of(0L, 1000L), true);
+        final Map<Long, Map<String, List<AppUsagePeriod>>> slotUsage =
+                Map.of(
+                        0L, Map.of(first, List.of(firstPeriod, overlap), second, List.of(secondPeriod)),
+                        10L, Map.of("test.other.user", List.of(firstPeriod)));
+        try {
+            final Map<Long, BatteryDiffData> result =
+                    DataProcessor.getAppScreenTimeDiffDataMap(
+                            mContext, mUserIdsSeries, List.of(day), Map.of(0, Map.of(0, slotUsage)));
+
+            assertThat(result.keySet()).containsExactly(0L);
+            final BatteryDiffData data = result.get(0L);
+            assertThat(data.getScreenOnTime()).isEqualTo(200L);
+            assertThat(data.getSystemDiffEntryList()).isEmpty();
+            final Map<String, Long> durations = new HashMap<>();
+            for (BatteryDiffEntry entry : data.getAppDiffEntryList()) {
+                durations.put(entry.getPackageName(), entry.mScreenOnTimeInMs);
+                assertThat(entry.mConsumePower).isEqualTo(0.0);
+                assertThat(entry.mBackgroundUsageTimeInMs).isEqualTo(0L);
+            }
+            assertThat(durations).containsExactly(first, 150L, second, 125L);
+        } finally {
+            BatteryUtils.getInstance(mContext).reset();
+        }
     }
 
     @Test
