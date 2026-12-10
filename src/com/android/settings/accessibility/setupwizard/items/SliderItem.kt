@@ -111,6 +111,8 @@ class SliderItem : Item {
             }
         }
 
+    var onSliderValueChangeListener: ((Int) -> Unit)? = null
+
     var sliderValue: Int = 0
         set(value) {
             val validated = value.coerceIn(min, max)
@@ -363,7 +365,9 @@ class SliderItem : Item {
                 iconFrame.context.getString(iconStartContentDescriptionId)
         }
 
-        iconFrame.setOnClickListener { if (sliderValue > min) sliderValue -= sliderIncrement }
+        iconFrame.setOnClickListener {
+            if (sliderValue > min) updateValueFromUser(sliderValue - sliderIncrement)
+        }
         iconFrame.visibility = View.VISIBLE
         setIconViewAndFrameEnabled(iconView, iconFrame, sliderValue > min)
     }
@@ -380,7 +384,9 @@ class SliderItem : Item {
             iconFrame.contentDescription = iconFrame.context.getString(iconEndContentDescriptionId)
         }
 
-        iconFrame.setOnClickListener { if (sliderValue < max) sliderValue += sliderIncrement }
+        iconFrame.setOnClickListener {
+            if (sliderValue < max) updateValueFromUser(sliderValue + sliderIncrement)
+        }
         iconFrame.visibility = View.VISIBLE
         setIconViewAndFrameEnabled(iconView, iconFrame, sliderValue < max)
     }
@@ -391,10 +397,18 @@ class SliderItem : Item {
         iconFrame.accessibilityDelegate = buttonAccessibilityDelegate
     }
 
+    private fun updateValueFromUser(value: Int) {
+        val oldValue = sliderValue
+        sliderValue = value
+        if (sliderValue != oldValue) {
+            onSliderValueChangeListener?.invoke(sliderValue)
+        }
+    }
+
     private fun syncValueInternal(slider: Slider) {
         val newValue = slider.value.toInt()
         if (newValue != sliderValue) {
-            sliderValue = newValue
+            updateValueFromUser(newValue)
             when (hapticFeedbackMode) {
                 HAPTIC_FEEDBACK_MODE_ON_TICKS -> slider.performHapticFeedback(CLOCK_TICK)
                 HAPTIC_FEEDBACK_MODE_ON_ENDS -> {

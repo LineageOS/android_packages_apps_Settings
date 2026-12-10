@@ -20,6 +20,8 @@ import android.content.Context
 import androidx.fragment.app.FragmentActivity
 import com.android.settings.accessibility.TextReadingPreferenceFragment
 import com.android.settings.accessibility.setupwizard.items.SliderItem
+import com.android.settings.accessibility.shared.utils.DebounceConfigurationChangeCommitController
+import com.android.settings.accessibility.shared.utils.DebounceConfigurationChangeCommitController.Companion.CHANGE_BY_BUTTON_DELAY
 import com.android.settings.accessibility.textreading.ui.DisplaySizePreference
 import com.google.android.setupdesign.items.Item
 
@@ -29,6 +31,8 @@ internal class DisplaySizeSliderItemController(
     item: Item,
     private val metadata: DisplaySizePreference,
 ) : BaseItemController(item) {
+
+    private val debounceCommitController = DebounceConfigurationChangeCommitController()
 
     override fun bindData(item: Item) {
         (item as? SliderItem)?.apply {
@@ -40,6 +44,13 @@ internal class DisplaySizeSliderItemController(
                     max = maxValue
                     sliderIncrement = getIncrementStep(context)
                     isVisible = true
+                    val store = storage(context)
+                    store.getInt(DisplaySizePreference.KEY)?.let { sliderValue = it }
+                    onSliderValueChangeListener = { value ->
+                        debounceCommitController.commitDelayed(CHANGE_BY_BUTTON_DELAY) {
+                            store.setInt(DisplaySizePreference.KEY, value)
+                        }
+                    }
                 } else {
                     // Determine visibility based on range availability.
                     // If min equals max, we provide a valid fallback range to prevent

@@ -20,6 +20,8 @@ import android.content.Context
 import androidx.fragment.app.FragmentActivity
 import com.android.settings.accessibility.TextReadingPreferenceFragment
 import com.android.settings.accessibility.setupwizard.items.SliderItem
+import com.android.settings.accessibility.shared.utils.DebounceConfigurationChangeCommitController
+import com.android.settings.accessibility.shared.utils.DebounceConfigurationChangeCommitController.Companion.CHANGE_BY_BUTTON_DELAY
 import com.android.settings.accessibility.textreading.ui.FontSizePreference
 import com.google.android.setupdesign.items.Item
 
@@ -30,12 +32,21 @@ internal class FontSizeSliderItemController(
     private val metadata: FontSizePreference,
 ) : BaseItemController(item) {
 
+    private val debounceCommitController = DebounceConfigurationChangeCommitController()
+
     override fun bindData(item: Item) {
         (item as? SliderItem)?.apply {
             with(metadata) {
                 min = getMinValue(context)
                 max = getMaxValue(context)
                 sliderIncrement = getIncrementStep(context)
+                val store = storage(context)
+                store.getInt(key)?.let { sliderValue = it }
+                onSliderValueChangeListener = { value ->
+                    debounceCommitController.commitDelayed(CHANGE_BY_BUTTON_DELAY) {
+                        store.setInt(key, value)
+                    }
+                }
             }
         }
     }
