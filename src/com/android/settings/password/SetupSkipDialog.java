@@ -29,10 +29,8 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
 import android.app.settings.SettingsEnums;
-import android.content.Context;
 import android.content.DialogInterface;
 import android.os.Bundle;
-import android.view.ContextThemeWrapper;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 
@@ -45,6 +43,8 @@ import com.android.settings.R;
 import com.android.settings.Utils;
 import com.android.settings.biometrics.BiometricUtils;
 import com.android.settings.core.instrumentation.InstrumentedDialogFragment;
+
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 public class SetupSkipDialog extends InstrumentedDialogFragment
         implements DialogInterface.OnClickListener {
@@ -79,14 +79,27 @@ public class SetupSkipDialog extends InstrumentedDialogFragment
         return SettingsEnums.DIALOG_FINGERPRINT_SKIP_SETUP;
     }
 
+    private record Content(CharSequence title, @StringRes int message,
+            @StringRes int positiveButton, @StringRes int negativeButton) {}
+
     @Override
     public Dialog onCreateDialog(Bundle savedInstanceState) {
+        if (getArguments().getBoolean(EXTRA_KEY_USE_EXPRESSIVE_STYLE)) {
+            final Content content = getContent();
+            return new MaterialAlertDialogBuilder(getContext(),
+                    com.google.android.setupdesign.R.style.SudGlifExpressiveDialogTheme)
+                    .setPositiveButton(content.positiveButton(), this)
+                    .setNegativeButton(content.negativeButton(), this)
+                    .setTitle(content.title())
+                    .setMessage(content.message())
+                    .create();
+        }
         return onCreateDialogBuilder().create();
     }
 
-    private AlertDialog.Builder getBiometricsBuilder(
+    private Content getBiometricsContent(
             @LockPatternUtils.CredentialType int credentialType, boolean isSuw, boolean hasFace,
-            boolean hasFingerprint, boolean isExpressiveStyle) {
+            boolean hasFingerprint) {
         final boolean isFaceSupported = hasFace && (!isSuw || BiometricUtils.isFaceSupportedInSuw(
                 getContext()));
         final int msgResId;
@@ -106,23 +119,26 @@ public class SetupSkipDialog extends InstrumentedDialogFragment
                 msgResId = getPinSkipMessageRes(hasFace && isFaceSupported, hasFingerprint);
                 break;
         }
-        return new AlertDialog.Builder(isExpressiveStyle ? getExpressiveContext() : getContext())
-                .setPositiveButton(R.string.skip_lock_screen_dialog_button_label, this)
-                .setNegativeButton(R.string.cancel_lock_screen_dialog_button_label, this)
-                .setTitle(getSkipSetupTitle(screenLockResId, hasFingerprint,
-                        hasFace && isFaceSupported))
-                .setMessage(msgResId);
-    }
-
-    private Context getExpressiveContext() {
-        return new ContextThemeWrapper(getContext(), R.style.Theme_LockSettings_Expressive);
+        return new Content(
+                getSkipSetupTitle(screenLockResId, hasFingerprint, hasFace && isFaceSupported),
+                msgResId,
+                R.string.skip_lock_screen_dialog_button_label,
+                R.string.cancel_lock_screen_dialog_button_label);
     }
 
     @NonNull
     public AlertDialog.Builder onCreateDialogBuilder() {
+        final Content content = getContent();
+        return new AlertDialog.Builder(getContext())
+                .setPositiveButton(content.positiveButton(), this)
+                .setNegativeButton(content.negativeButton(), this)
+                .setTitle(content.title())
+                .setMessage(content.message());
+    }
+
+    private Content getContent() {
         Bundle args = getArguments();
         final boolean isSuw = args.getBoolean(EXTRA_KEY_IS_SUW);
-        final boolean isExpressiveStyle = args.getBoolean(EXTRA_KEY_USE_EXPRESSIVE_STYLE);
         final boolean forBiometrics = args.getBoolean(EXTRA_KEY_FOR_BIOMETRICS);
         final boolean forFace = args.getBoolean(EXTRA_KEY_FOR_FACE);
         final boolean forFingerprint = args.getBoolean(EXTRA_KEY_FOR_FINGERPRINT);
@@ -132,17 +148,16 @@ public class SetupSkipDialog extends InstrumentedDialogFragment
         if (forFace || forFingerprint || forBiometrics) {
             final boolean hasFace = Utils.hasFaceHardware(getContext());
             final boolean hasFingerprint = Utils.hasFingerprintHardware(getContext());
-            return getBiometricsBuilder(credentialType, isSuw, hasFace, hasFingerprint,
-                    isExpressiveStyle);
+            return getBiometricsContent(credentialType, isSuw, hasFace, hasFingerprint);
         }
 
-        return new AlertDialog.Builder(isExpressiveStyle ? getExpressiveContext() : getContext())
-                .setPositiveButton(R.string.skip_anyway_button_label, this)
-                .setNegativeButton(R.string.go_back_button_label, this)
-                .setTitle(R.string.lock_screen_intro_skip_title)
-                .setMessage(args.getBoolean(ARG_FRP_SUPPORTED) ?
-                        R.string.lock_screen_intro_skip_dialog_text_frp :
-                        R.string.lock_screen_intro_skip_dialog_text);
+        return new Content(
+                getText(R.string.lock_screen_intro_skip_title),
+                args.getBoolean(ARG_FRP_SUPPORTED)
+                        ? R.string.lock_screen_intro_skip_dialog_text_frp
+                        : R.string.lock_screen_intro_skip_dialog_text,
+                R.string.skip_anyway_button_label,
+                R.string.go_back_button_label);
     }
 
     @StringRes
