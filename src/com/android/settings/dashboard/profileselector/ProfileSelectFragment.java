@@ -226,11 +226,15 @@ public abstract class ProfileSelectFragment extends DashboardFragment {
 
     @VisibleForTesting
     int getTabId(Activity activity, Bundle bundle) {
+        return ((ViewPagerAdapter) mViewPager.getAdapter())
+                .getPositionForProfileTab(getProfileTab(activity, bundle));
+    }
+
+    private int getProfileTab(Activity activity, Bundle bundle) {
         if (bundle != null) {
             final int extraTab = bundle.getInt(SettingsActivity.EXTRA_SHOW_FRAGMENT_TAB, -1);
             if (extraTab != -1) {
-                return ((ViewPagerAdapter) mViewPager.getAdapter())
-                        .getPositionForProfileTab(extraTab);
+                return extraTab;
             }
             final int userId = bundle.getInt(EXTRA_USER_ID, activity.getUserId());
             final boolean isWorkProfile = UserManager.get(activity).isManagedProfile(userId);
