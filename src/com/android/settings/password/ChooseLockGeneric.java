@@ -825,7 +825,7 @@ public class ChooseLockGeneric extends SettingsActivity {
             mPinPrivacyPreferenceController = new PinPrivacyPreferenceController(
                     getContext(), mUserId, mLockPatternUtils);
             mPinScramblePreferenceController = new PinScramblePreferenceController(
-                    getContext(), mUserId, mLockPatternUtils));
+                    getContext(), mUserId, mLockPatternUtils);
             mPowerButtonInstantLockPreferenceController =
                     new PowerButtonInstantLockPreferenceController(
                             getContext(), mUserId, mLockPatternUtils);
