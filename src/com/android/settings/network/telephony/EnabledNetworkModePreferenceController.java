@@ -364,6 +364,15 @@ public class EnabledNetworkModePreferenceController extends
             }
         }
 
+        /**
+         * Returns the phone type of the radio, which the network choices depend on.
+         * getPhoneType() reports PHONE_TYPE_NONE on devices that are not voice capable,
+         * such as data-only tablets.
+         */
+        private int getRadioPhoneType() {
+            return mTelephonyManager.getCurrentPhoneType();
+        }
+
         private int getPreferredNetworkMode() {
             int networkMode = Settings.Global.getInt(mContext.getContentResolver(),
                     Settings.Global.PREFERRED_NETWORK_MODE + mSubId,
@@ -378,7 +387,7 @@ public class EnabledNetworkModePreferenceController extends
 
         private EnabledNetworks getEnabledNetworkType() {
             EnabledNetworks enabledNetworkType = EnabledNetworks.ENABLED_NETWORKS_UNKNOWN;
-            final int phoneType = mTelephonyManager.getPhoneType();
+            final int phoneType = getRadioPhoneType();
             final PersistableBundle carrierConfig = mCarrierConfigManager.getConfigForSubId(mSubId);
 
             if (phoneType == TelephonyManager.PHONE_TYPE_CDMA) {
@@ -549,7 +558,7 @@ public class EnabledNetworkModePreferenceController extends
                     } else {
                         setSelectedEntry(
                                 TelephonyManagerConstants.NETWORK_MODE_LTE_CDMA_EVDO_GSM_WCDMA);
-                        if (mTelephonyManager.getPhoneType() == TelephonyManager.PHONE_TYPE_CDMA
+                        if (getRadioPhoneType() == TelephonyManager.PHONE_TYPE_CDMA
                                 || mIsGlobalCdma
                                 || MobileNetworkUtils.isWorldMode(mContext, mSubId)) {
                             setSummary(R.string.network_global);
@@ -592,7 +601,7 @@ public class EnabledNetworkModePreferenceController extends
                 case TelephonyManagerConstants.NETWORK_MODE_NR_LTE_CDMA_EVDO_GSM_WCDMA:
                     setSelectedEntry(
                             TelephonyManagerConstants.NETWORK_MODE_NR_LTE_CDMA_EVDO_GSM_WCDMA);
-                    if (mTelephonyManager.getPhoneType() == TelephonyManager.PHONE_TYPE_CDMA
+                    if (getRadioPhoneType() == TelephonyManager.PHONE_TYPE_CDMA
                             || mIsGlobalCdma
                             || MobileNetworkUtils.isWorldMode(mContext, mSubId)) {
                         setSummary(R.string.network_global);
