@@ -239,6 +239,11 @@ public class SetupChooseLockGeneric extends ChooseLockGeneric {
                     public void onPositiveButtonClicked() {
                         addOnboardingAction(OnboardingAction.ACTION_SKIP_DIALOG_SKIP_VALUE);
                         uploadMetrics(RESULT_SKIP, true /* addScreenInfo */);
+                        requireActivity().setResult(
+                                RESULT_SKIP,
+                                mOnboardingHelper != null
+                                        ? mOnboardingHelper.intentWithOnBoardingEvent()
+                                        : null);
                         requireActivity().finish();
                     }
 
