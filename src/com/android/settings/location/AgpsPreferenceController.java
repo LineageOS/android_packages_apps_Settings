@@ -18,11 +18,12 @@ package com.android.settings.location;
 
 import android.content.ContentResolver;
 import android.content.Context;
-import android.provider.Settings;
 
 import androidx.preference.SwitchPreferenceCompat;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceScreen;
+
+import lineageos.providers.LineageSettings;
 
 public class AgpsPreferenceController extends LocationBasePreferenceController {
     private static final String KEY_ASSISTED_GPS = "assisted_gps";
@@ -52,8 +53,8 @@ public class AgpsPreferenceController extends LocationBasePreferenceController {
     @Override
     public void updateState(Preference preference) {
         if (mAgpsPreference != null) {
-            mAgpsPreference.setChecked(Settings.Global.getInt(
-                    mContext.getContentResolver(), Settings.Global.ASSISTED_GPS_ENABLED, 1) == 1);
+            mAgpsPreference.setChecked(LineageSettings.Global.getInt(mContext.getContentResolver(),
+                    LineageSettings.Global.ASSISTED_GPS_ENABLED, 1) == 1);
         }
     }
 
@@ -62,7 +63,7 @@ public class AgpsPreferenceController extends LocationBasePreferenceController {
         if (KEY_ASSISTED_GPS.equals(preference.getKey())) {
             final ContentResolver cr = mContext.getContentResolver();
             final boolean switchState = mAgpsPreference.isChecked();
-            Settings.Global.putInt(cr, Settings.Global.ASSISTED_GPS_ENABLED,
+            LineageSettings.Global.putInt(cr, LineageSettings.Global.ASSISTED_GPS_ENABLED,
                     switchState ? 1 : 0);
             return true;
         }
