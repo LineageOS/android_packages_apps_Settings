@@ -18,6 +18,8 @@ package com.android.settings.fuelgauge;
 
 import static com.android.settings.Utils.SYSTEMUI_PACKAGE_NAME;
 
+import static lineageos.content.Intent.ACTION_CHARGING_CONTROL_CANCEL_ONCE;
+
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -40,6 +42,8 @@ import com.android.settings.fuelgauge.batteryusage.DetectRequestSourceType;
 import com.android.settings.fuelgauge.batteryusage.PowerAnomalyEventList;
 import com.android.settingslib.core.lifecycle.Lifecycle;
 import com.android.settingslib.fuelgauge.Estimate;
+
+import lineageos.health.HealthInterface;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -226,7 +230,8 @@ public class PowerUsageFeatureProviderImpl implements PowerUsageFeatureProvider 
 
     @Override
     public Intent getResumeChargeIntent(boolean isDockDefender) {
-        return null;
+        return HealthInterface.isChargingControlSupported(mContext)
+                ? new Intent(ACTION_CHARGING_CONTROL_CANCEL_ONCE) : null;
     }
 
     @Override
