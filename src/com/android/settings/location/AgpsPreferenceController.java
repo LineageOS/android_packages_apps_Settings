@@ -18,6 +18,7 @@ package com.android.settings.location;
 
 import android.content.ContentResolver;
 import android.content.Context;
+import android.os.UserManager;
 
 import androidx.preference.SwitchPreferenceCompat;
 import androidx.preference.Preference;
@@ -41,7 +42,8 @@ public class AgpsPreferenceController extends LocationBasePreferenceController {
 
     @AvailabilityStatus
     public int getAvailabilityStatus() {
-        return AVAILABLE;
+        return mContext.getSystemService(UserManager.class).isMainUser()
+                ? AVAILABLE : DISABLED_FOR_USER;
     }
 
     @Override
